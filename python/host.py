@@ -43,6 +43,7 @@ class ToolbarApi:
         self._acotacion = None
         self._weld = None
         self._espesor = None
+        self._area = None
 
     def attach(self, window) -> None:
         self._window = window
@@ -650,6 +651,71 @@ class ToolbarApi:
                     "ok": False,
                     "bd": False,
                     "message": detail or "La prueba de espesor se detuvo.",
+                }
+                status["done"] = True
+                status["running"] = False
+                status["result"] = result
+                status["message"] = str(result.get("message") or detail)
+        return status
+
+    def area_run(self, payload: str = "") -> dict:
+        incoming = _json_dict(payload)
+        if self._area is not None and self._area.poll() is not None:
+            try:
+                self._area.communicate(timeout=1)
+            except subprocess.TimeoutExpired:
+                pass
+            self._area = None
+        if self._area is not None and self._area.poll() is None:
+            return {"ok": False, "started": False, "bd": False, "message": "Ya hay un cálculo de área en curso."}
+        if self._espesor is not None and self._espesor.poll() is None:
+            return {"ok": False, "started": False, "bd": False, "message": "Espera a que termine el espesor. Inventor está ocupado."}
+        from area_pintura import paso
+
+        paso("Exportando el ensamble a STEP…", 1)
+        worker = Path(__file__).with_name("inventor_worker.py")
+        env = os.environ.copy()
+        env["PYTHONIOENCODING"] = "utf-8"
+        self._area = subprocess.Popen(
+            [sys.executable, str(worker), "area"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            env=env,
+            creationflags=0x08000000,
+        )
+        assert self._area.stdin is not None
+        self._area.stdin.write(json.dumps(incoming).encode("utf-8"))
+        self._area.stdin.close()
+        return {"ok": True, "started": True, "bd": False, "message": "Calculando área interior y exterior…"}
+
+    def area_progress(self) -> dict:
+        from area_pintura import read_progress
+
+        status = read_progress()
+        proc = self._area
+        running = proc is not None and proc.poll() is None
+        if status.get("done"):
+            status["running"] = False
+        else:
+            status["running"] = running
+        if proc is not None and not running:
+            try:
+                out, err = proc.communicate(timeout=2)
+            except subprocess.TimeoutExpired:
+                out, err = b"", b""
+            self._area = None
+            if not status.get("done"):
+                raw = _decode_output(out).strip()
+                detail = " ".join(_decode_output(err).split())[:300]
+                try:
+                    parsed = json.loads(raw) if raw else {}
+                except json.JSONDecodeError:
+                    parsed = {}
+                result = parsed if isinstance(parsed, dict) and parsed else {
+                    "ok": False,
+                    "bd": False,
+                    "message": detail or "El cálculo de área se detuvo.",
                 }
                 status["done"] = True
                 status["running"] = False

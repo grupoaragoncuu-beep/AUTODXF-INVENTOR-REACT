@@ -287,7 +287,18 @@ export type AcotacionProgress = {
   eta?: number
   percent?: number
   message?: string
-  result?: { ok?: boolean; message?: string; folder?: string; count?: number; files?: string[]; avisos?: string[] }
+  result?: {
+    ok?: boolean
+    message?: string
+    folder?: string
+    count?: number
+    files?: string[]
+    avisos?: string[]
+    exteriorIn2?: number
+    interiorIn2?: number
+    noCuentaIn2?: number
+    totalIn2?: number
+  }
 }
 
 export type WeldScan = {
@@ -373,6 +384,8 @@ type ToolbarApi = {
   espesor_run: (payload: string) => Promise<{ ok: boolean; started?: boolean; message: string; folder?: string; count?: number; avisos?: string[] }>
   espesor_progress: () => Promise<AcotacionProgress>
   espesor_open: (folder?: string) => Promise<{ ok: boolean; message: string; folder?: string }>
+  area_run?: (payload: string) => Promise<{ ok: boolean; started?: boolean; message: string; folder?: string }>
+  area_progress?: () => Promise<AcotacionProgress>
   weld_scan: (payload: string) => Promise<WeldScan>
   weld_run: (payload: string) => Promise<{ ok: boolean; started?: boolean; message: string; folder?: string; count?: number }>
   weld_progress: () => Promise<AcotacionProgress>

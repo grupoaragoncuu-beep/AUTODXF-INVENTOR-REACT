@@ -87,6 +87,10 @@ def main() -> None:
         from espesor_run import generar
 
         result = generar(payload)
+    elif command == "area":
+        from area_pintura import correr
+
+        result = correr(payload)
     elif command == "weld_nom":
         from weld_nomenclatura import run_inventor
 
@@ -142,6 +146,10 @@ if __name__ == "__main__":
                     result=fail,
                     message=str(ex),
                 )
+            elif command == "area":
+                from area_pintura import paso
+
+                paso("Error", 100, done=True, result=fail, message=str(ex))
             elif command == "espesor":
                 from espesor_run import write_progress as write_espesor
 
